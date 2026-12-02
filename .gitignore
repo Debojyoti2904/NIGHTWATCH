@@ -1,0 +1,95 @@
+# Python environments, caches and build outputs
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local credentials and settings
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+*.pem
+*.key
+
+# Generated evidence and local data (sample-video exceptions below)
+/data/*
+!/data/raw/
+!/data/degraded/
+/data/raw/*
+/data/degraded/*
+/nightwatch_output/
+/outputs/
+/output/
+/runs/
+/crops/
+/evidence/
+/backend_jobs/
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.db-wal
+*.db-shm
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.mpg
+*.mpeg
+*.webm
+*.log
+*.csv
+/verified_report.json
+/investigation.json
+/camera_policy.json
+/*_evidence.json
+
+# Models and local model caches
+/weights/
+/models/
+/checkpoints/
+/.cache/
+/huggingface/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.engine
+*.bin
+
+# Downloads and release archives
+/tools/
+*.zip
+*.7z
+*.tar.gz
+
+# Public, redistributable demo videos (directly inside data/raw)
+!/data/raw/*.mp4
+!/data/raw/*.avi
+!/data/raw/*.mov
+!/data/raw/*.mkv
+!/data/raw/*.mpg
+!/data/raw/*.mpeg
+!/data/raw/*.webm
+!/data/raw/.gitkeep
+
+# Retain the empty output directory without tracking generated footage
+!/data/degraded/.gitkeep

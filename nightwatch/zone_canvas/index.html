@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box}body{margin:0;font:14px system-ui;color:#aeb8c5}.bar{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:5px 0 9px}button{font:inherit;padding:8px 12px;border-radius:7px;border:1px solid #687585;background:transparent;color:inherit;cursor:pointer}button:disabled{opacity:.4;cursor:default}button.active{border-color:#facc15;color:#facc15;background:#facc1514}button[data-zone="restricted"].active{border-color:#f87171;color:#f87171;background:#f8717114}#finish{background:#176b65;color:white;border-color:#23948a}canvas{display:block;width:100%;height:auto;cursor:crosshair;touch-action:manipulation;background:#202832;border-radius:6px}p{margin:8px 0 3px}#status{font-weight:600}#msg{min-height:22px}
+</style></head><body>
+<div class="bar"><button data-zone="buffer" class="active">1 · Monitoring buffer</button><button data-zone="restricted">2 · Restricted entrance</button></div>
+<canvas id="canvas" aria-label="Click vertices on the reference frame"></canvas>
+<div class="bar"><button id="finish" disabled>Finish polygon</button><button id="undo" disabled>Undo point</button><button id="clear">Redraw selected</button></div>
+<p id="status"></p><p id="msg">Loading reference frame…</p>
+<script>
+'use strict';
+const canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d'),msg=document.getElementById('msg'),status=document.getElementById('status');
+const finish=document.getElementById('finish'),undo=document.getElementById('undo');
+const names={buffer:'Monitoring buffer',restricted:'Restricted entrance'},colors={buffer:'#facc15',restricted:'#f87171'};
+let polygons={buffer:null,restricted:null},draft=[],zone='buffer',img=new Image(),source='',ready=false,initialized=false,lastHeight=0,loadVersion=0;
+function send(type,data={}){window.parent.postMessage({isStreamlitMessage:true,type,...data},'*')}
+function height(){let h=Math.ceil(document.body.getBoundingClientRect().height)+12;if(h!==lastHeight){lastHeight=h;send('streamlit:setFrameHeight',{height:h})}}
+function report(){send('streamlit:setComponentValue',{value:polygons,dataType:'json'});height()}
+function path(points,color,closed){if(!points||!points.length)return;ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x*canvas.width,y*canvas.height):ctx.moveTo(x*canvas.width,y*canvas.height));if(closed){ctx.closePath();ctx.fillStyle=color+'26';ctx.fill()}ctx.strokeStyle=color;ctx.lineWidth=Math.max(2,canvas.width/400);ctx.stroke();for(const [x,y] of points){ctx.beginPath();ctx.arc(x*canvas.width,y*canvas.height,Math.max(3,canvas.width/200),0,2*Math.PI);ctx.fillStyle=color;ctx.fill()}}
+function draw(){if(ready){ctx.drawImage(img,0,0,canvas.width,canvas.height);for(const z of Object.keys(names))path(polygons[z],colors[z],true);path(draft,colors[zone],false)}finish.disabled=!ready||draft.length<3;undo.disabled=!draft.length;status.textContent=`Buffer: ${polygons.buffer?'saved':'not saved'} · Restricted: ${polygons.restricted?'saved':'not saved'}`;for(const el of document.querySelectorAll('[data-zone]'))el.classList.toggle('active',el.dataset.zone===zone);msg.textContent=!ready?'Loading reference frame…':draft.length?`${names[zone]}: ${draft.length} points. Click more vertices or Finish polygon.`:polygons[zone]?`${names[zone]} saved. Select the other zone or Redraw selected.`:`Click the corners of the ${names[zone].toLowerCase()}.`;height()}
+function pos(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height].map(v=>Math.min(1,Math.max(0,v)))}
+for(const el of document.querySelectorAll('[data-zone]'))el.onclick=()=>{if(draft.length&&el.dataset.zone!==zone){msg.textContent='Finish this polygon or undo its points before switching zones.';return}zone=el.dataset.zone;draw()};
+canvas.addEventListener('click',e=>{if(!ready||polygons[zone])return;const p=pos(e);if(draft.some(q=>Math.hypot(p[0]-q[0],p[1]-q[1])<.002))return;if(draft.length>=100)return;draft.push(p);draw()});
+undo.onclick=()=>{draft.pop();draw()};
+document.getElementById('clear').onclick=()=>{draft=[];polygons={...polygons,[zone]:null};draw();report()};
+finish.onclick=()=>{if(draft.length<3)return;let area=0;for(let i=0;i<draft.length;i++){let a=draft[i],b=draft[(i+1)%draft.length];area+=a[0]*b[1]-b[0]*a[1]}if(Math.abs(area)<.000002){msg.textContent='Polygon is too small or invalid. Undo or redraw.';return}polygons={...polygons,[zone]:draft.map(p=>p.slice())};draft=[];if(zone==='buffer'&&!polygons.restricted)zone='restricted';draw();report()};
+window.addEventListener('message',e=>{if(e.source!==window.parent||e.data?.type!=='streamlit:render')return;const a=e.data.args;if(!initialized){if(a.initial&&Object.keys(names).every(z=>a.initial[z]===null||Array.isArray(a.initial[z])&&Array.isArray(a.initial[z][0])))polygons=a.initial;zone=polygons.buffer&&!polygons.restricted?'restricted':'buffer';initialized=true}if(a.image!==source){source=a.image;ready=false;const version=++loadVersion;const next=new Image();next.onload=()=>{if(version!==loadVersion)return;img=next;canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;ready=true;draw()};next.onerror=()=>{if(version===loadVersion){ready=false;msg.textContent='Could not load the reference image.';height()}};next.src=source}draw()});
+new ResizeObserver(height).observe(document.body);send('streamlit:componentReady',{apiVersion:1});height();
+</script></body></html>

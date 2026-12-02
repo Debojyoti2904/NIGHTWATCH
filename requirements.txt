@@ -1,0 +1,3 @@
+# Install the appropriate PyTorch build first (see README).
+-r nightwatch/requirements.txt
+-r nightwatch/requirements-llm.txt
